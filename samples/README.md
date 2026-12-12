@@ -17,7 +17,7 @@ The script invokes the real CLI for both scenarios, prompts you to answer the am
 To validate outputs that have already been generated without spending any more API calls, run:
 
 ```powershell
-.\\samples\\generate_samples.ps1 -ValidateOnly
+.\samples\generate_samples.ps1 -ValidateOnly
 ```
 
 Suggested answers for the ambiguous example are:
