@@ -51,12 +51,11 @@ python check_jobs.py                                  # verify the jobs key (1 c
 python -m unittest tests.test_offline -v              # offline logic tests (no keys needed)
 ```
 
-Generate the two sample runs (needs real keys):
+Generate both assessment sample runs (requires real Gemini + jobs-provider keys in `.env`):
 ```powershell
-python cli.py --role "Data Analyst" --location "Bangalore" --out samples/01_clear_data_analyst_bangalore
-python cli.py --role "Engineer" --location "Texas" --out samples/02_ambiguous_engineer_texas
+.\\samples\\generate_samples.ps1
 ```
-The second one pauses and asks questions in the terminal; type answers (e.g. "Software engineer", "Houston").
+The script runs the clear Bangalore request and the ambiguous Texas request, prompts for the agent's actual clarification questions, then checks the six expected files and key scenario conditions. Suggested Texas answers: "Software Engineer" and "Austin, Texas". Review posting links and run notes manually before committing. See [samples/README.md](samples/README.md) for validation details. The earlier mismatched Delhi run is retained only under `samples/archive/`.
 
 ## Confidence thresholds (my choice)
 
