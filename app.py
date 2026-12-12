@@ -16,10 +16,7 @@ for _key in (
     "GOOGLE_API_KEY",
     "GEMINI_MODEL",
     "GEMINI_FALLBACK_MODEL",
-    "JOBS_PROVIDER",
     "JOOBLE_API_KEY",
-    "ADZUNA_APP_ID",
-    "ADZUNA_APP_KEY",
 ):
     if not os.getenv(_key) and _key in _streamlit_secrets:
         os.environ[_key] = str(_streamlit_secrets[_key])
