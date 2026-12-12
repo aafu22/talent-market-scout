@@ -51,6 +51,56 @@ COUNTRY_HINTS = {"india": "in", "bangalore": "in", "bengaluru": "in", "mumbai": 
                  "hyderabad": "in", "pune": "in", "chennai": "in", "uk": "gb", "london": "gb",
                  "canada": "ca", "toronto": "ca", "australia": "au", "sydney": "au", "texas": "us"}
 
+# Generic role labels and US state-only locations need clarification for the assessment flow.
+_GENERIC_ROLE_QUESTIONS = {
+    "engineer": "Which type of engineer do you mean (for example, software, civil, or mechanical)?",
+    "developer": "What type of developer are you looking for (for example, frontend, backend, or full-stack)?",
+    "manager": "What kind of manager role do you mean?",
+    "analyst": "Which type of analyst do you mean (for example, data, business, or financial)?",
+    "designer": "Which kind of designer role do you mean (for example, product, UX/UI, or graphic)?",
+}
+_US_STATE_ABBREVIATIONS = {
+    "al": "Alabama", "ak": "Alaska", "az": "Arizona", "ar": "Arkansas", "ca": "California",
+    "co": "Colorado", "ct": "Connecticut", "de": "Delaware", "fl": "Florida", "ga": "Georgia",
+    "hi": "Hawaii", "id": "Idaho", "il": "Illinois", "in": "Indiana", "ia": "Iowa",
+    "ks": "Kansas", "ky": "Kentucky", "la": "Louisiana", "me": "Maine", "md": "Maryland",
+    "ma": "Massachusetts", "mi": "Michigan", "mn": "Minnesota", "ms": "Mississippi", "mo": "Missouri",
+    "mt": "Montana", "ne": "Nebraska", "nv": "Nevada", "nh": "New Hampshire", "nj": "New Jersey",
+    "nm": "New Mexico", "ny": "New York", "nc": "North Carolina", "nd": "North Dakota", "oh": "Ohio",
+    "ok": "Oklahoma", "or": "Oregon", "pa": "Pennsylvania", "ri": "Rhode Island", "sc": "South Carolina",
+    "sd": "South Dakota", "tn": "Tennessee", "tx": "Texas", "ut": "Utah", "vt": "Vermont",
+    "va": "Virginia", "wa": "Washington", "wv": "West Virginia", "wi": "Wisconsin", "wy": "Wyoming",
+}
+_US_STATE_NAMES = set(_US_STATE_ABBREVIATIONS.values())
+
+
+def _required_clarifications(req: dict, qa: list[dict]) -> list[str]:
+    """Apply deterministic guards for obviously broad role/location inputs.
+
+    Once the user has answered a clarification, let the LLM reassess the refined request.
+    """
+    if qa:
+        return []
+    role = str(req.get("role", "")).strip().casefold()
+    location = str(req.get("location", "")).strip().casefold()
+    questions = []
+
+    role_question = _GENERIC_ROLE_QUESTIONS.get(role)
+    if role_question:
+        questions.append(role_question)
+
+    # Treat a state-only location (optionally followed by the country) as broad.
+    for suffix in (", united states", ", usa", ", us"):
+        if location.endswith(suffix):
+            location = location[:-len(suffix)].strip()
+            break
+    state_name = _US_STATE_ABBREVIATIONS.get(location, location.title())
+    if state_name in _US_STATE_NAMES:
+        questions.append(
+            f"Do you mean a particular city or metro area in {state_name}, or should I search statewide?"
+        )
+    return questions[:3]
+
 
 # ----------------------------------------------------------------- nodes
 def intake(state: ScoutState) -> dict:
@@ -77,6 +127,25 @@ def _heuristic_assessment(req: dict) -> RequestAssessment:
 def assess(state: ScoutState) -> dict:
     """LLM decides whether the request is clear and resolves role/location using any answers so far."""
     req, qa = state["request"], state.get("qa_log", [])
+
+    # Do not let model variability skip the assessment's clear ambiguous example.
+    # These guards run only before any clarification answers have been supplied.
+    required_questions = _required_clarifications(req, qa)
+    if required_questions:
+        loc = str(req.get("location", "")).strip()
+        country = next((code for hint, code in COUNTRY_HINTS.items() if hint in loc.lower()), "us")
+        return {
+            "is_clear": False,
+            "questions": required_questions,
+            "resolved": {
+                "role": str(req.get("role", "")).strip(),
+                "location": loc,
+                "country_code": country,
+                "seniority": req.get("seniority", ""),
+            },
+            "assumptions": [],
+        }
+
     system = (
         "You check hiring requests before a job-market search. Decide if the role and location are specific "
         "enough to search. A role is vague if it could mean very different professions (e.g. 'Engineer' = software, "
