@@ -1,4 +1,4 @@
-"""Jobs API tool. One LangChain tool, `search_jobs`, backed by Jooble (default) or Adzuna (JOBS_PROVIDER)."""
+"""Jobs API tool. One LangChain tool, `search_jobs`, backed by the Jooble API."""
 import html
 import os
 import re
@@ -10,7 +10,6 @@ from langchain_core.tools import tool
 
 from . import config
 
-ADZUNA_BASE = "https://api.adzuna.com/v1/api/jobs"
 JOOBLE_BASE = "https://jooble.org/api"
 VALID_COUNTRIES = {"gb", "us", "at", "au", "be", "br", "ca", "ch", "de", "es",
                    "fr", "in", "it", "mx", "nl", "nz", "pl", "sg", "za"}
@@ -24,9 +23,6 @@ class JobsAPIError(Exception):
     def __init__(self, message: str, fatal: bool = False):
         super().__init__(message)
         self.fatal = fatal  # fatal = bad credentials: retrying is pointless
-
-
-AdzunaError = JobsAPIError  # backwards-compatible name
 
 
 def _clean(text: str | None) -> str:
@@ -56,52 +52,6 @@ def _request(method: str, url: str, label: str, **kwargs) -> dict:
                     last = f"{label} returned invalid JSON"
         time.sleep(1.5 * attempt)
     raise JobsAPIError(f"{last} after 3 attempts")
-
-
-# ================================================================ Adzuna
-def _normalize_adzuna(r: dict) -> dict:
-    return {
-        "id": str(r.get("id", "")),
-        "title": _clean(r.get("title")),
-        "company": _clean((r.get("company") or {}).get("display_name")) or "Unknown",
-        "location": _clean((r.get("location") or {}).get("display_name")),
-        "created": r.get("created", ""),
-        "salary_min": r.get("salary_min"),
-        "salary_max": r.get("salary_max"),
-        # Adzuna fills in *estimated* salaries; we must not treat those as disclosed pay.
-        "salary_is_predicted": str(r.get("salary_is_predicted", "0")) == "1",
-        "description": _clean(r.get("description")),
-        "url": r.get("redirect_url", ""),
-        "contract_time": r.get("contract_time", ""),
-    }
-
-
-def _fetch_page(country: str, page: int, what: str, where: str, max_days_old: int) -> dict:
-    params = {"app_id": os.getenv("ADZUNA_APP_ID", ""), "app_key": os.getenv("ADZUNA_APP_KEY", ""),
-              "results_per_page": config.PER_PAGE, "what": what, "max_days_old": max_days_old,
-              "content-type": "application/json"}
-    if where:
-        params["where"] = where
-    return _request("GET", f"{ADZUNA_BASE}/{country}/search/{page}", "Adzuna", params=params)
-
-
-def _search_adzuna(what, where, country, days, pages):
-    postings, total, error = [], 0, ""
-    for page in range(1, pages + 1):
-        try:
-            data = _fetch_page(country, page, what, where, days)
-        except JobsAPIError as exc:
-            if exc.fatal or page == 1:
-                raise
-            error = f"page {page} failed: {exc}"   # keep what we already have
-            break
-        total = data.get("count", total) or total
-        results = data.get("results", [])
-        postings.extend(_normalize_adzuna(r) for r in results)
-        if len(results) < config.PER_PAGE:
-            break
-        time.sleep(0.3)
-    return postings, total, error
 
 
 # ================================================================ Jooble
@@ -157,7 +107,6 @@ def _normalize_jooble(j: dict) -> dict:
         "created": _iso(j.get("updated", "")),   # Jooble only gives 'last updated'
         "salary_min": sal[0] if sal else None,
         "salary_max": sal[1] if sal else None,
-        "salary_is_predicted": False,
         "description": _clean(j.get("snippet")),
         "url": j.get("link", ""),
         "contract_time": j.get("type", ""),
@@ -223,7 +172,7 @@ def _search_jooble(what, where, country, days, pages):
 @tool
 def search_jobs(what: str, where: str = "", country: str = "us",
                 max_days_old: int = 30, max_pages: int = 2) -> dict:
-    """Search real job postings (Jooble or Adzuna, depending on configuration).
+    """Search real job postings from Jooble.
 
     Args:
         what: job title or keywords, e.g. "data analyst".
@@ -237,9 +186,8 @@ def search_jobs(what: str, where: str = "", country: str = "us",
     if country not in VALID_COUNTRIES:
         return {"ok": False, "error": f"Unsupported country code '{country}'", "fatal": False,
                 "total_count": 0, "postings": []}
-    search = _search_jooble if config.jobs_provider() == "jooble" else _search_adzuna
     try:
-        postings, total, error = search(what, where, country, int(max_days_old), max(1, int(max_pages)))
+        postings, total, error = _search_jooble(what, where, country, int(max_days_old), max(1, int(max_pages)))
     except JobsAPIError as exc:
         return {"ok": False, "error": str(exc), "fatal": exc.fatal, "total_count": 0, "postings": []}
     return {"ok": True, "error": error, "fatal": False, "total_count": total, "postings": postings}
