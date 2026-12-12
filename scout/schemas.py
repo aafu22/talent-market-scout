@@ -14,7 +14,7 @@ class RequestAssessment(BaseModel):
     questions: list[str] = Field(default_factory=list, description="0-3 short clarifying questions")
     role: str = Field(description="Best-interpretation job title (e.g. 'Software Engineer')")
     location: str = Field(description="Best-interpretation location (city, state or country)")
-    country_code: str = Field(description="Adzuna country code: gb us at au be br ca ch de es fr in it mx nl nz pl sg za")
+    country_code: str = Field(description="Supported two-letter country code: gb us at au be br ca ch de es fr in it mx nl nz pl sg za")
     seniority: str = Field(default="", description="junior / mid / senior / lead, or empty")
     assumptions: list[str] = Field(default_factory=list, description="Assumptions made")
 
