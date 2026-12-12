@@ -1,0 +1,10 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.streamlit/secrets.toml
+# The assessment PDF must not be committed
+*Assessment*.pdf
+.DS_Store
