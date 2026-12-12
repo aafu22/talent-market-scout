@@ -79,7 +79,7 @@ try {
     if ($ambiguousQACount -lt 1 -or $ambiguousQACount -gt 3) {
         throw "Ambiguous sample must record between one and three clarifying Q&A pairs."
     }
-    if ($ambiguousBrief.location -notmatch "(?i)(\\btexas\\b|\\btx\\b)") {
+    if ($ambiguousBrief.location -notmatch "(?i)(\btexas\b|\btx\b)") {
         throw "Ambiguous sample must remain in Texas after clarification (Texas or TX accepted). Actual location: $($ambiguousBrief.location)"
     }
     if ($ambiguousBrief.role -match "^Engineer$") {
