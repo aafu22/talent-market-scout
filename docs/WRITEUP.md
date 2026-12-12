@@ -1,12 +1,12 @@
 # Talent Market Scout — Technical Design
 
-**Joveo AI Enablement Intern assessment** · Python · LangGraph · LangChain · Gemini · Jooble / Adzuna
+**Joveo AI Enablement Intern assessment** · Python · LangGraph · LangChain · Gemini · Jooble
 
 ## Architecture and state
 
 The agent is a LangGraph `StateGraph` with nine nodes: `intake`, `assess`, `clarify`, `plan`, `fetch`, `broaden`, `analyse`, `write_brief`, and `no_data`. The typed `ScoutState` records the request and resolved role/location, search plan, clarification Q&A, retry level, postings, analysis results, warnings, assumptions and final brief. Growing audit lists use `operator.add` reducers to preserve run history.
 
-Conditional routes keep decisions in the graph: `route_clarity` decides whether to ask questions; `route_enough` decides whether to analyse, broaden (maximum two retries), or return a no-data response. The jobs API is a LangChain `@tool` (`search_jobs`) bound to Gemini with `bind_tools`. Gemini selects title queries; the graph controls location, country and date window. Jooble is the default provider, with Adzuna also supported.
+Conditional routes keep decisions in the graph: `route_clarity` decides whether to ask questions; `route_enough` decides whether to analyse, broaden (maximum two retries), or return a no-data response. The jobs API is a LangChain `@tool` (`search_jobs`) bound to Gemini with `bind_tools`. Gemini selects title queries; the graph controls location, country and date window. Jooble is the jobs data provider.
 
 The design principle is **numbers from code, narrative from the model**. Python de-duplicates postings and calculates counts, recency, employers and salary statistics. Gemini extracts skills in batches of up to 100; code merges aliases such as “Postgres” and “PostgreSQL” and counts each skill once per posting. Gemini writes the summary and outlook from computed facts. Pydantic validates model responses and the final `MarketBrief`, rendered as JSON and Markdown.
 
@@ -24,7 +24,7 @@ The `assess` node checks whether role and location are specific enough. For “E
 
 ## What I would improve next
 
-I would add recruiter approval of the search plan, semantic relevance scoring, stronger salary normalisation, fuller job descriptions, parallel analysis with LangGraph `Send`, persistent checkpointing, long-term user preferences, and a deployed Streamlit UI.
+I would add recruiter approval of the search plan, semantic relevance scoring, stronger salary normalisation, fuller job descriptions, parallel analysis with LangGraph `Send`, persistent checkpointing, long-term user preferences, and richer run persistence and monitoring for the deployed Streamlit UI.
 
 ## Live CLI exercise — 12 December 2026
 
