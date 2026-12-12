@@ -117,7 +117,13 @@ class GraphTests(unittest.TestCase):
         env = FakeEnv(ambiguous=True)
         g, cfg, paused = self.run_graph(env, {"role": "Engineer", "location": "Texas"},
                                         resume=["Software engineer", "Houston"])
-        self.assertEqual(paused, ["Which type of engineer?", "Whole state or a city?"])
+        self.assertEqual(
+            paused,
+            [
+                "Which type of engineer do you mean (for example, software, civil, or mechanical)?",
+                "Do you mean a particular city or metro area in Texas, or should I search statewide?",
+            ],
+        )
         s = g.get_state(cfg).values
         self.assertEqual(s["qa_log"][1]["answer"], "Houston")
         self.assertEqual(s["brief"]["run_notes"]["questions_asked"], paused)
