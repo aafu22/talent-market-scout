@@ -53,7 +53,7 @@ python -m unittest tests.test_offline -v              # offline logic tests (no 
 
 Generate both assessment sample runs (requires real Gemini + jobs-provider keys in `.env`):
 ```powershell
-.\\samples\\generate_samples.ps1
+.\samples\generate_samples.ps1
 ```
 The script runs the clear Bangalore request and the ambiguous Texas request, prompts for the agent's actual clarification questions, then checks the six expected files and key scenario conditions. Suggested Texas answers: "Software Engineer" and "Austin, Texas". Review posting links and run notes manually before committing. See [samples/README.md](samples/README.md) for validation details. The earlier mismatched Delhi run is retained only under `samples/archive/`.
 
