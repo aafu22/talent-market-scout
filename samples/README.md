@@ -12,7 +12,13 @@ pip install -r requirements.txt
 .\samples\generate_samples.ps1
 ```
 
-The script invokes the real CLI for both scenarios, prompts you to answer the ambiguous request's actual clarification questions, and validates the output before declaring success.
+The script invokes the real CLI for both scenarios, prompts you to answer the ambiguous request's actual clarification questions, and validates the output before declaring success. It accepts both `Texas` and its standard state abbreviation `TX` in the final location. The validator treats an empty JSON array as zero questions (including when PowerShell surfaces it as `$null`).
+
+To validate outputs that have already been generated without spending any more API calls, run:
+
+```powershell
+.\\samples\\generate_samples.ps1 -ValidateOnly
+```
 
 Suggested answers for the ambiguous example are:
 
