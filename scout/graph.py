@@ -37,7 +37,7 @@ class ScoutState(TypedDict, total=False):
     fetch_errors: Annotated[list[str], operator.add]  # API errors (rate limits, timeouts)
     postings: list[dict]     # de-duplicated, relevant postings
     postings_fetched: int    # distinct postings before the relevance filter
-    market_total: int        # total matches Adzuna reports (largest single query)
+    market_total: int        # total matches Jooble reports (largest single query)
     stats: dict              # computed numbers (demand, recency, employers, salary)
     skill_counts: list[dict] # skills counted once per posting
     skill_method: str        # how skills were extracted
@@ -358,8 +358,8 @@ def write_brief(state: ScoutState) -> dict:
     if want and want != stats["salary"]["currency"]:
         assumptions.append(f"You asked for {want}, but pay is reported in the market's local currency "
                            f"({stats['salary']['currency']}); no FX conversion was applied.")
-    assumptions.append("Pay uses the midpoint of each posting's range; hourly pay was annualised at 2,080 hours; "
-                       "Adzuna's estimated (predicted) salaries are excluded.")
+    assumptions.append("Pay uses the midpoint of each parsed Jooble salary range; hourly pay was annualised at "
+                       "2,080 hours. Jooble salary text can be incomplete or ambiguous.")
     facts_stats = {k: v for k, v in stats.items() if k != "market_total_reported"}  # not an analysed count
     facts = {"role": res["role"], "location": res["location"], "stats": facts_stats, "top_skills": skills[:8],
              "search_was_broadened": level > 0, "target_postings": config.MIN_POSTINGS}
