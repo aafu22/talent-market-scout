@@ -1,39 +1,34 @@
-# Talent Market Scout: Architecture and Design Write-up
+# Talent Market Scout — Technical Design Write-up
 
-## Architecture
-A LangGraph `StateGraph` with nine nodes: `intake -> assess -> (clarify) -> plan -> fetch -> (broaden) -> analyse ->
-write_brief`, plus `no_data`. The typed `ScoutState` holds the raw `request`, the agent's `resolved` interpretation,
-the `search_plan`, `postings`, computed `stats`, `skill_counts` and the final `brief`. List fields that grow over time
-(`qa_log`, `warnings`, `assumptions`, `queries_run`, `fetch_errors`) use an `operator.add` reducer so nodes only
-append. Routing lives in the graph, not in prompts: `route_clarity` (clear or ask) and `route_enough` (analyse,
-broaden at most twice, or stop with a clear message).
+**Assessment:** AI Enablement Intern · Joveo  
+**Implementation:** Python, LangGraph, LangChain, Gemini, Jooble / Adzuna
 
-**Numbers from code, words from the LLM.** Postings are de-duplicated (id and title+company+location), filtered for
-relevance, and all statistics (counts, recency, employers, salary median and middle 50%, disclosure share) are
-computed in plain Python. The LLM does three things: judge request clarity, plan titles, and extract skills per
-posting in batches of 100 (so >200 postings never overflow the context window). Skill variants are merged in code
-("Postgres" -> "PostgreSQL") and counted once per posting. The LLM then writes the summary and outlook from the
-supplied numbers, and every insight carries an evidence count and a confidence tag set by fixed thresholds
-(>=30 High, 10-29 Medium, <10 Low, with downgrades for wide pay spread or a broadened search). The final output is a
-validated Pydantic `MarketBrief`, rendered to JSON and Markdown, with sample posting links for verification.
+## Architecture and state
+
+The agent is an explicit LangGraph `StateGraph` with nine nodes: `intake`, `assess`, `clarify`, `plan`, `fetch`, `broaden`, `analyse`, `write_brief`, and `no_data`. Its `ScoutState` TypedDict carries the original request, the agent's resolved role/location, pending questions and Q&A history, search plan, retry level, fetched postings, computed statistics, extracted skills, warnings, assumptions, and final JSON/Markdown brief. Growing audit lists use `Annotated[..., operator.add]` reducers so nodes append information rather than overwrite earlier run history.
+
+The graph owns the control flow through conditional edges. `route_clarity` decides whether to pause for clarification or continue to planning. `route_enough` decides whether to analyse the results, broaden the search (at most twice), or return a clear no-data message. The search tool is exposed as a LangChain `@tool`; Gemini receives it through `bind_tools` and selects title queries, while the application enforces the chosen location, country and date window. Jooble is the default provider and Adzuna is supported through the same `search_jobs` interface.
+
+The design principle is **numbers from code, narrative from the model**. Python de-duplicates postings and computes posting counts, recency, employer rankings, salary disclosure rate, median and middle-50% pay. Gemini extracts skills from batches of up to 100 postings; aliases such as “Postgres” and “PostgreSQL” are merged and counted once per posting. Gemini then drafts the summary and hiring outlook from those computed facts. Pydantic schemas validate the intermediate LLM responses and the final `MarketBrief`, which is rendered as both JSON and Markdown.
 
 ## Human-in-the-loop
-`assess` asks the LLM whether role and location are specific enough ("Engineer", "Texas"). If not, `clarify` calls
-`interrupt({"questions": ...})`; the MemorySaver checkpoints the state and the run stops. The UI/CLI shows 1-3 questions
-and resumes with `Command(resume=answers)` on the same `thread_id`. LangGraph re-enters `clarify` and `interrupt()`
-returns the answers, which are appended to `qa_log`; control returns to `assess`, which re-resolves the request. Questions
-are capped at two rounds, after which the agent proceeds with a recorded assumption, so a vague answer cannot loop forever.
 
-## Failure modes (honest)
-- The hiring outlook is inferred from demand only; there is no supply-side data, so it can be wrong.
-- Job descriptions are snippets, so skills are undercounted; the keyword fallback is crude. Jooble pay is free text parsed by rules; ambiguous amounts are dropped and its dates are 'last updated', not 'first posted'.
-- I started on Adzuna but its free tier is only 25 calls, so the jobs tool supports Jooble and Adzuna behind one `search_jobs` interface (`JOBS_PROVIDER`).
-- Title-overlap relevance can mix in adjacent roles or miss unusual titles; broadening lowers relevance (confidence is capped).
-- Salary normalisation is heuristic: monthly pay can be mistaken for annual; no currency conversion.
-- The clarity check is an LLM judgement: it may over-ask or under-ask. Sample coverage was not tested live in my sandbox
-  (no network access to Gemini/Adzuna); logic is covered by offline tests with a fake LLM/API.
+After intake, `assess` uses a structured LLM response to decide whether the role and location are specific enough. For an ambiguous request such as “Engineer, Texas”, the `clarify` node calls LangGraph `interrupt()` with one to three targeted questions. A `MemorySaver` checkpointer stores the paused state. The CLI and Streamlit UI display the questions, collect answers, and resume the **same thread** with `Command(resume=answers)`. On resumption, the answers are added to `qa_log`, the request is assessed again, and the search proceeds. Clarification is capped at two rounds; if ambiguity remains, the agent continues with an explicit best-effort assumption rather than looping indefinitely.
 
-## What's next
-A second pause to approve the search plan; parallel batch analysis with `Send`; a LangGraph Store for user preferences
-(currency, seniority); FX conversion; fetching full job descriptions; semantic relevance scoring; a persistent
-checkpointer (SQLite/Postgres) and a deployed Streamlit app.
+## Failure modes and limitations
+
+- The market brief measures **job-posting demand**, not the available candidate supply. The hiring outlook is therefore a reasoned demand-side label, not a direct measure of talent scarcity.
+- Jooble descriptions are snippets and its date represents last updated, not necessarily first published. The title-overlap relevance filter is intentionally simple; it can include adjacent roles or miss unusual titles.
+- Salary data is incomplete and provider-specific. Jooble salary text is parsed heuristically, ambiguous amounts are discarded, hourly rates are annualised, and no foreign-exchange conversion is performed. Monthly figures can still be misclassified.
+- Gemini can return transient errors (a live run encountered a 503); structured calls retry the primary model and then use a fallback model. Job API requests retry network, rate-limit and server errors. If model tool selection fails, the graph falls back to searching the planned titles directly.
+- `MemorySaver` is in-memory, so a paused run cannot survive a server restart. Offline tests use fake LLM/API responses and verify graph logic; they are not a substitute for live market evidence.
+
+## What I would improve next
+
+I would add a second human checkpoint so a recruiter can approve or edit the search plan before API calls; replace title-word matching with semantic relevance scoring and validate a sample of matched postings; improve salary-period normalisation and optional FX conversion; and fetch fuller job descriptions for stronger skill extraction. For production use, I would add parallel batch analysis with LangGraph `Send`, persistent checkpointing (for example, SQLite or Postgres), saved user preferences through a LangGraph Store, and deploy the Streamlit interface.
+
+## Live CLI exercise (12 December 2026)
+
+The two assessment flows were exercised against the configured live jobs API and Gemini. The clear “Data Analyst, Bangalore” request skipped clarification and produced five analysed postings after two search expansions; no usable salary disclosures were found, so the brief marked the evidence Low confidence. The ambiguous “Engineer, Texas” request paused, collected “software” and “Houston”, resumed as “Software Engineer, Houston, TX”, and analysed 35 postings from 24 employers; 12 disclosed usable pay, with a reported median of USD 169,250/year and middle-50% range of USD 123,850–190,269. These are dated run snapshots, not guaranteed current market estimates. The Bangalore postings should be manually reviewed for role relevance because the simple title filter can admit adjacent analyst roles.
+
+**Reproduction:** See [`samples/README.md`](../samples/README.md) for commands and checks. Review the actual posting URLs and generated sample files before submission.
