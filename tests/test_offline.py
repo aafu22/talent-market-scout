@@ -66,6 +66,28 @@ class FakeEnv:
 
 
 class GraphTests(unittest.TestCase):
+    def test_engineer_texas_is_forced_to_clarify(self):
+        # The required example must pause even if the LLM would otherwise call it clear.
+        with patch.object(llm, "structured", side_effect=AssertionError("LLM should not decide this case")):
+            update = G.assess({"request": {"role": "Engineer", "location": "Texas"}})
+        self.assertFalse(update["is_clear"])
+        self.assertEqual(len(update["questions"]), 2)
+        self.assertIn("type of engineer", update["questions"][0].lower())
+        self.assertIn("city or metro", update["questions"][1].lower())
+        # Once a user has answered, reassessment is handed back to the LLM.
+        self.assertEqual(
+            G._required_clarifications(
+                {"role": "Engineer", "location": "Texas"},
+                [{"question": "Which engineer?", "answer": "Software Engineer"}],
+            ),
+            [],
+        )
+        # A sufficiently specific control example should bypass these deterministic guards.
+        self.assertEqual(
+            G._required_clarifications({"role": "Data Analyst", "location": "Bangalore"}, []),
+            [],
+        )
+
     def run_graph(self, env, request, resume=None):
         patches = [patch.object(llm, "structured", env.structured), patch.object(llm, "tool_calls", env.tool_calls),
                    patch("scout.tools._fetch_page", env.api), patch.object(config, "missing_credentials", lambda: []),
