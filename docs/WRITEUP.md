@@ -19,7 +19,7 @@ The `assess` node checks whether role and location are specific enough. For “E
 - The brief measures job-posting demand, not candidate supply; hiring outlook is a demand-side judgement.
 - Jooble provides snippets and last-updated dates. Title-overlap matching can include adjacent roles or miss unusual titles.
 - Salary data is incomplete and parsed heuristically; ambiguous amounts are dropped, hourly pay is annualised, monthly amounts can be misclassified, and no FX conversion is performed.
-- Gemini and jobs APIs can time out or rate-limit. LLM calls retry and use a fallback model; jobs requests retry transient failures. If tool selection fails, planned titles are searched directly.
+- Gemini and jobs APIs can time out or rate-limit. Structured LLM calls retry the primary model and then use a fallback; jobs requests retry transient failures. If tool selection fails, planned titles are searched directly.
 - `MemorySaver` is in-memory, so paused runs do not survive a server restart. Offline tests use fake LLM/API responses and validate logic, not market data.
 
 ## What I would improve next
