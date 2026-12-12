@@ -86,8 +86,6 @@ def is_relevant(title: str, wanted_titles: list[str]) -> bool:
 # ------------------------------------------------------------- salary
 def annual_salary(p: dict) -> float | None:
     """Midpoint annual salary for a posting with *disclosed* pay, else None."""
-    if p.get("salary_is_predicted"):
-        return None
     vals = [v for v in (p.get("salary_min"), p.get("salary_max")) if v]
     if not vals:
         return None
@@ -123,7 +121,7 @@ def compute_stats(postings: list[dict], country: str, market_total: int = 0, now
     ages = [a for a in (_age_days(p.get("created", ""), now) for p in postings) if a is not None]
     employers = Counter(p["company"] for p in postings if p["company"] != "Unknown")
     salaries = sorted(s for s in (annual_salary(p) for p in postings) if s is not None)
-    flagged = sum(1 for p in postings if (p.get("salary_min") or p.get("salary_max")) and not p.get("salary_is_predicted"))
+    flagged = sum(1 for p in postings if p.get("salary_min") or p.get("salary_max"))
     stats = {
         "postings_analysed": n,
         "market_total_reported": market_total,
