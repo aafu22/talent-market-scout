@@ -31,8 +31,8 @@ try {
     #   City/metro: Austin, Texas
     Invoke-SampleRun -Role "Engineer" -Location "Texas" -OutputDirectory "samples/02_ambiguous_engineer_texas"
 
-    Write-Host "
-=== Validating generated sample files ===" -ForegroundColor Cyan
+    Write-Host ""
+    Write-Host "=== Validating generated sample files ===" -ForegroundColor Cyan
 
     function Read-Brief {
         param([string]$Directory)
@@ -72,8 +72,8 @@ try {
         throw "questions.json and brief.json run_notes do not contain matching Q&A history."
     }
 
-    Write-Host "
-SUCCESS: both sample runs have brief.json, brief.md and questions.json, and passed the scenario checks." -ForegroundColor Green
+    Write-Host ""
+    Write-Host "SUCCESS: both sample runs have brief.json, brief.md and questions.json, and passed the scenario checks." -ForegroundColor Green
     Write-Host "Review the actual postings, salary figures, and Q&A before committing these files."
 }
 finally {
