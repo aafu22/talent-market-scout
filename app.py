@@ -1,8 +1,29 @@
-"""Streamlit UI:  streamlit run app.py"""
+"""Streamlit UI: streamlit run app.py"""
 import json
+import os
 import uuid
 
 import streamlit as st
+
+# Streamlit Community Cloud stores credentials in st.secrets. The CLI/local
+# workflow still reads environment variables and .env through scout.config.
+try:
+    _streamlit_secrets = st.secrets
+except Exception:
+    _streamlit_secrets = {}
+
+for _key in (
+    "GOOGLE_API_KEY",
+    "GEMINI_MODEL",
+    "GEMINI_FALLBACK_MODEL",
+    "JOBS_PROVIDER",
+    "JOOBLE_API_KEY",
+    "ADZUNA_APP_ID",
+    "ADZUNA_APP_KEY",
+):
+    if not os.getenv(_key) and _key in _streamlit_secrets:
+        os.environ[_key] = str(_streamlit_secrets[_key])
+
 from langgraph.types import Command
 
 from scout import config
@@ -47,7 +68,10 @@ st.caption("Enter a hiring request and get an evidence-backed market brief.")
 
 missing = config.missing_credentials()
 if missing:
-    st.error("Missing configuration: " + ", ".join(missing) + ". Copy `.env.example` to `.env`, fill it in and restart.")
+    st.error(
+        "Missing configuration: " + ", ".join(missing)
+        + ". Add the keys to Streamlit app Secrets (deployed app) or your local .env file, then restart."
+    )
 
 if ss.phase == "form":
     with st.form("request"):
