@@ -57,6 +57,28 @@ Generate both assessment sample runs (requires real Gemini + jobs-provider keys 
 ```
 The script runs the clear Bangalore request and the ambiguous Texas request, prompts for the agent's actual clarification questions, then checks the six expected files and key scenario conditions. Suggested Texas answers: "Software Engineer" and "Austin, Texas". Review posting links and run notes manually before committing. See [samples/README.md](samples/README.md) for validation details. The earlier mismatched Delhi run is retained only under `samples/archive/`.
 
+## Deploy the web app (Streamlit Community Cloud)
+
+The repository includes a Streamlit UI in `app.py`. To publish it:
+
+1. Push the latest `main` branch to GitHub.
+2. Sign in at https://share.streamlit.io with GitHub and choose **Create app**.
+3. Select repository `aafu22/talent-market-scout`, branch `main`, and entrypoint `app.py`.
+4. In **Advanced settings**, choose Python **3.12** and add the secrets below.
+5. Deploy the app. Keep these credentials in Streamlit's Secrets settings; never commit them to GitHub.
+
+Paste this TOML into the **Secrets** field, replacing the placeholders with your own API keys:
+
+```toml
+GOOGLE_API_KEY = "your-gemini-api-key"
+GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_FALLBACK_MODEL = "gemini-2.5-flash-lite"
+JOBS_PROVIDER = "jooble"
+JOOBLE_API_KEY = "your-jooble-api-key"
+```
+
+The app reads credentials from Streamlit Secrets when deployed, and continues to support `.env` locally. For Adzuna instead, set `JOBS_PROVIDER = "adzuna"` and provide `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` instead of the Jooble key.
+
 ## Assessment documents
 
 - [One-page technical design write-up](docs/WRITEUP.md) — architecture, graph state, human-in-the-loop flow, limitations and next steps.
