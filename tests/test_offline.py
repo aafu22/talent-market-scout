@@ -19,21 +19,19 @@ from scout.schemas import (BatchSkills, BriefNarrative, PostingSkills, RequestAs
 def fake_postings(n, prefix="Data Analyst", with_pay=True):
     return [{"id": f"{prefix}-{i}", "title": f"{prefix} {i}", "company": f"Co{i % 7}", "location": "X",
              "created": "2026-12-01T00:00:00Z", "salary_min": 50000 + i * 100 if with_pay and i % 2 == 0 else None,
-             "salary_max": 60000 + i * 100 if with_pay and i % 2 == 0 else None, "salary_is_predicted": False,
+             "salary_max": 60000 + i * 100 if with_pay and i % 2 == 0 else None,
              "description": "Needs Python and Postgres", "url": f"http://x/{i}", "contract_time": ""} for i in range(n)]
 
 
 class FakeEnv:
-    """Fake LLM + fake jobs API. `supply` maps broaden level -> number of postings returned."""
+    """Fake LLM + fake Jooble API. `supply` maps each search attempt to returned postings."""
     def __init__(self, ambiguous=False, supply=(40, 40, 40)):
-        self.ambiguous, self.supply, self.batch_calls, self.api_calls = ambiguous, supply, 0, []
+        self.ambiguous, self.supply = ambiguous, supply
+        self.batch_calls, self.api_calls, self.search_round = 0, [], 0
 
     def structured(self, schema, messages):
         text = str(messages[-1].content)
         if schema is RequestAssessment:
-            if self.ambiguous and "none" in text.split("Clarifying Q&A so far:")[1][:10]:
-                return RequestAssessment(is_clear=False, questions=["Which type of engineer?", "Whole state or a city?"],
-                                         role="Engineer", location="Texas", country_code="us")
             return RequestAssessment(is_clear=True, role="Software Engineer" if self.ambiguous else "Data Analyst",
                                      location="Houston" if self.ambiguous else "Bangalore", country_code="us")
         if schema is SearchPlan:
@@ -49,20 +47,26 @@ class FakeEnv:
         raise AssertionError(schema)
 
     def tool_calls(self, messages, tools):
+        self.search_round += 1
         return [{"name": "search_jobs", "args": {"what": "Data Analyst"}}]
 
-    def api(self, country, page, what, where, days):
-        level = 0 if days <= 30 else 1 if days <= 60 else 2
-        self.api_calls.append((what, where, days))
+    def jooble_api(self, what, where, page, size):
+        level = min(self.search_round - 1, len(self.supply) - 1)
+        self.api_calls.append((what, where, page))
         n = self.supply[level]
-        return {"count": n, "results": [self._raw(p) for p in fake_postings(n, prefix=f"Data Analyst L{level}")]
-                if page == 1 else []}
+        jobs = [self._raw(p) for p in fake_postings(n, prefix=f"Data Analyst L{level}")] if page == 1 else []
+        return {"totalCount": n, "jobs": jobs}
 
     @staticmethod
     def _raw(p):
-        return {"id": p["id"], "title": p["title"], "company": {"display_name": p["company"]}, "location": {"display_name": "X"},
-                "created": p["created"], "salary_min": p["salary_min"], "salary_max": p["salary_max"],
-                "salary_is_predicted": "0", "description": p["description"], "redirect_url": p["url"]}
+        salary = ""
+        if p["salary_min"] is not None and p["salary_max"] is not None:
+            salary = f"${p['salary_min']} - ${p['salary_max']} per year"
+        return {
+            "id": p["id"], "title": p["title"], "company": p["company"], "location": p["location"],
+            "updated": p["created"], "salary": salary, "snippet": p["description"],
+            "link": p["url"], "type": p["contract_time"],
+        }
 
 
 class GraphTests(unittest.TestCase):
@@ -90,8 +94,8 @@ class GraphTests(unittest.TestCase):
 
     def run_graph(self, env, request, resume=None):
         patches = [patch.object(llm, "structured", env.structured), patch.object(llm, "tool_calls", env.tool_calls),
-                   patch("scout.tools._fetch_page", env.api), patch.object(config, "missing_credentials", lambda: []),
-                   patch.object(config, "jobs_provider", lambda: "adzuna")]
+                   patch("scout.tools._fetch_jooble_page", env.jooble_api),
+                   patch.object(config, "missing_credentials", lambda: [])]
         for p in patches:
             p.start()
             self.addCleanup(p.stop)
@@ -178,45 +182,43 @@ class JoobleTests(unittest.TestCase):
             {"id": 2, "title": "Old Data Analyst", "location": "Bangalore", "snippet": "x", "salary": "", "link": "http://l/2",
              "company": "Old Co", "updated": "2020-01-01T00:00:00.0000000"}]}
         pages = lambda what, where, page, size: raw if page == 1 else {"jobs": []}
-        with patch.object(config, "jobs_provider", lambda: "jooble"), patch("scout.tools._fetch_jooble_page", pages):
+        with patch("scout.tools._fetch_jooble_page", pages):
             res = tools.search_jobs.invoke({"what": "data analyst", "where": "", "country": "in", "max_days_old": 30, "max_pages": 3})
         self.assertTrue(res["ok"])
         self.assertEqual(len(res["postings"]), 1)                 # the 2020 posting is filtered out
         p = res["postings"][0]
         self.assertEqual((p["title"], p["salary_min"], p["salary_max"]), ("Data Analyst", 1_200_000, 1_500_000))
         self.assertEqual(analysis.annual_salary(p), 1_350_000)
-        self.assertFalse(p["salary_is_predicted"])
 
     def test_bad_key_is_fatal_and_clean(self):
         def boom(*a):
             raise tools.JobsAPIError("Jooble rejected the API credentials (check your .env).", fatal=True)
-        with patch.object(config, "jobs_provider", lambda: "jooble"), patch("scout.tools._fetch_jooble_page", boom):
+        with patch("scout.tools._fetch_jooble_page", boom):
             res = tools.search_jobs.invoke({"what": "x", "where": "y", "country": "us"})
         self.assertFalse(res["ok"])
         self.assertTrue(res["fatal"])
 
-    def test_provider_defaults_and_credentials(self):
-        with patch.dict("os.environ", {"JOBS_PROVIDER": "", "GOOGLE_API_KEY": "k", "JOOBLE_API_KEY": ""}):
-            self.assertEqual(config.jobs_provider(), "jooble")
+    def test_jooble_only_credentials_are_required(self):
+        with patch.dict("os.environ", {"GOOGLE_API_KEY": "k", "JOOBLE_API_KEY": ""}, clear=True):
             self.assertEqual(config.missing_credentials(), ["JOOBLE_API_KEY"])
 
 
 class AnalysisTests(unittest.TestCase):
     def test_salary_median_quartiles_and_disclosure(self):
-        ps = [{"id": str(i), "title": "t", "company": "c", "location": "", "created": "", "salary_min": v, "salary_max": v,
-               "salary_is_predicted": False} for i, v in enumerate([40000, 50000, 60000, 70000, 80000])]
-        ps.append({"id": "p", "title": "t", "company": "c2", "location": "", "created": "", "salary_min": 99999,
-                   "salary_max": 99999, "salary_is_predicted": True})          # estimated -> excluded
+        ps = [{"id": str(i), "title": "t", "company": "c", "location": "", "created": "", "salary_min": v, "salary_max": v}
+              for i, v in enumerate([40000, 50000, 60000, 70000, 80000])]
+        ps.append({"id": "p", "title": "t", "company": "c2", "location": "", "created": "", "salary_min": None,
+                   "salary_max": None})
         ps.append({"id": "q", "title": "t", "company": "c3", "location": "", "created": "", "salary_min": None,
-                   "salary_max": None, "salary_is_predicted": False})
+                   "salary_max": None})
         s = analysis.compute_stats(ps, "us")["salary"]
         self.assertEqual((s["median"], s["p25"], s["p75"]), (60000, 50000, 70000))
         self.assertEqual(s["n_disclosed"], 5)
         self.assertAlmostEqual(s["disclosure_pct"], 71.4, places=1)
 
     def test_hourly_is_annualised_and_junk_dropped(self):
-        self.assertEqual(analysis.annual_salary({"salary_min": 25, "salary_max": 35, "salary_is_predicted": False}), 30 * 2080)
-        self.assertIsNone(analysis.annual_salary({"salary_min": 700, "salary_max": 700, "salary_is_predicted": False}))
+        self.assertEqual(analysis.annual_salary({"salary_min": 25, "salary_max": 35}), 30 * 2080)
+        self.assertIsNone(analysis.annual_salary({"salary_min": 700, "salary_max": 700}))
 
     def test_confidence_thresholds(self):
         self.assertEqual(analysis.confidence_for(30)[0], "High")
