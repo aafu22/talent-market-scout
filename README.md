@@ -1,7 +1,7 @@
 # Talent Market Scout Agent
 
 A human-in-the-loop AI agent (LangGraph + LangChain + Gemini) that turns a hiring request such as
-"Data Analyst, Bangalore" into an evidence-backed market brief built from **real Jooble (or Adzuna) job postings**:
+"Data Analyst, Bangalore" into an evidence-backed market brief built from **real Jooble job postings**:
 demand, pay, in-demand skills, recommendations and a hiring outlook.
 
 ## How it works
@@ -19,7 +19,7 @@ START -> intake -> assess --unclear--> clarify (interrupt) -> assess ...
 | Pause with `interrupt()` / resume with `Command(resume=...)` | `clarify` node; `cli.py` and `app.py` resume |
 | `MemorySaver` checkpointer | `build_graph()`; one thread id per run |
 | Two conditional routes | `route_clarity`, `route_enough` |
-| Jobs API as `@tool` bound to the model | `scout/tools.py` `search_jobs` (Jooble default, Adzuna optional via `JOBS_PROVIDER`); `fetch_postings` uses `bind_tools` |
+| Jobs API as `@tool` bound to the model | `scout/tools.py` `search_jobs` (Jooble API); `fetch_postings` uses `bind_tools` |
 | Pydantic structured output | `scout/schemas.py` (LLM outputs + final `MarketBrief`) |
 | Batch analysis (>200 postings) | `analyse` node, `BATCH_SIZE=100` in `scout/config.py` |
 | Retry / fallback model | `scout/llm.py` `structured()` (main x2, then fallback model) |
@@ -39,7 +39,6 @@ copy .env.example .env      # then edit .env with your keys
 If activation is blocked: `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
 
 Keys (free): Gemini https://aistudio.google.com/app/apikey and Jooble https://jooble.org/api/about (no card).
-Adzuna is optional (`JOBS_PROVIDER=adzuna`): its free trial is only 25 calls.
 
 ## Run
 
@@ -51,7 +50,7 @@ python check_jobs.py                                  # verify the jobs key (1 c
 python -m unittest tests.test_offline -v              # offline logic tests (no keys needed)
 ```
 
-Generate both assessment sample runs (requires real Gemini + jobs-provider keys in `.env`):
+Generate both assessment sample runs (requires real Gemini and Jooble API keys in `.env`):
 ```powershell
 .\samples\generate_samples.ps1
 ```
@@ -73,11 +72,15 @@ Paste this TOML into the **Secrets** field, replacing the placeholders with your
 GOOGLE_API_KEY = "your-gemini-api-key"
 GEMINI_MODEL = "gemini-2.5-flash"
 GEMINI_FALLBACK_MODEL = "gemini-2.5-flash-lite"
-JOBS_PROVIDER = "jooble"
 JOOBLE_API_KEY = "your-jooble-api-key"
 ```
 
-The app reads credentials from Streamlit Secrets when deployed, and continues to support `.env` locally. For Adzuna instead, set `JOBS_PROVIDER = "adzuna"` and provide `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` instead of the Jooble key.
+The app reads Gemini and Jooble credentials from Streamlit Secrets when deployed, and continues to support `.env` locally.
+
+## Live Demo
+
+Try the deployed Streamlit application: https://talent-market-scoutt.streamlit.app/
+
 
 ## Assessment documents
 
@@ -98,12 +101,11 @@ being very noisy.
 
 ## Known limitations
 
-- **Demand side only.** Adzuna shows postings, not the supply of candidates, so the hiring outlook is a judgement
+- **Demand side only.** Jooble shows postings, not the supply of candidates, so the hiring outlook is a judgement
   from demand signals and is stated as such. When evidence is thin the agent says "Competitive" and explains why.
 - Job descriptions are **snippets** (a few hundred characters), so skills are only those visible there.
 - **Jooble salary is free text** (e.g. "₹12-15 lakh per year"), parsed in `parse_salary`. If no period is written, amounts >= 20,000 are assumed annual and smaller ones are discarded as ambiguous. Jooble has no date filter or country parameter, so the date window is applied client-side on its *last updated* date and the country is carried by the location text.
-- Pay: midpoint of each posting's range; hourly pay (<300) is annualised at 2,080 h; Adzuna's *predicted* salaries
-  are excluded (Adzuna provider); values under 5,000 or absurdly large are dropped. Monthly salaries can slip through. Currency is the
+- Pay: Jooble salary text is parsed into annual ranges; the midpoint is used, hourly pay (<300) is annualised at 2,080 h, and values under 5,000 or above 20,000,000 are dropped. Monthly amounts can be misclassified. Currency is the Monthly salaries can slip through. Currency is the
   market's local currency; **no FX conversion** (a different requested currency is noted as an assumption).
 - Relevance filter is a simple title-word overlap, so unusual titles can be missed or off-topic ones kept.
 - Free-tier Gemini limits can slow runs; the agent retries, falls back to a smaller model, then to keyword matching.
