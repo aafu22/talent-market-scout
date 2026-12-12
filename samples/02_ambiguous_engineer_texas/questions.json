@@ -1,0 +1,10 @@
+[
+  {
+    "question": "What specific type of engineering role are you looking for (e.g., Software, Civil, Mechanical)?",
+    "answer": "Software"
+  },
+  {
+    "question": "Which city or specific area in Texas would you like to search in?",
+    "answer": "Houston"
+  }
+]

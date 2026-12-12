@@ -1,0 +1,134 @@
+{
+  "role": "Data Analyst",
+  "location": "Bangalore",
+  "summary": "Based on a sample size of 4 postings analysed, the market for Data Analyst in Bangalore shows limited active demand with 3 distinct employers hiring. The share of postings disclosing pay is 0.0%, and no median pay data is currently available.",
+  "insights": [
+    {
+      "statement": "4 relevant postings from 3 employers; 100% posted in the last 30 days (median age 13.1 days).",
+      "confidence": "Low",
+      "evidence_count": 4,
+      "confidence_reason": "4 postings"
+    },
+    {
+      "statement": "Top hiring employers: NTT DATA, Inc. (2), Aranda Tech Solutions (1), Inizio (1).",
+      "confidence": "Low",
+      "evidence_count": 4,
+      "confidence_reason": "4 postings"
+    },
+    {
+      "statement": "0.0% of postings disclose usable pay (0 of 4).",
+      "confidence": "Low",
+      "evidence_count": 4,
+      "confidence_reason": "4 postings"
+    },
+    {
+      "statement": "No postings disclose usable pay, so no salary band can be given.",
+      "confidence": "Low",
+      "evidence_count": 0,
+      "confidence_reason": "0 postings with pay"
+    },
+    {
+      "statement": "Most requested skills (postings mentioning each): OTBI (1), APIs (1), OIC (1), BI Publisher (1).",
+      "confidence": "Low",
+      "evidence_count": 4,
+      "confidence_reason": "4 postings"
+    }
+  ],
+  "recommendations": {
+    "job_title": "Data Analyst",
+    "salary_band": null,
+    "top_skills": [
+      "OTBI",
+      "APIs",
+      "OIC",
+      "BI Publisher"
+    ]
+  },
+  "hiring_outlook": {
+    "rating": "Competitive",
+    "reason": "Evidence is thin with only 4 postings analysed, making it a competitive environment where ad quality matters."
+  },
+  "top_employers": [
+    {
+      "name": "NTT DATA, Inc.",
+      "postings": 2
+    },
+    {
+      "name": "Aranda Tech Solutions",
+      "postings": 1
+    },
+    {
+      "name": "Inizio",
+      "postings": 1
+    }
+  ],
+  "top_skills": [
+    {
+      "skill": "OTBI",
+      "postings": 1
+    },
+    {
+      "skill": "APIs",
+      "postings": 1
+    },
+    {
+      "skill": "OIC",
+      "postings": 1
+    },
+    {
+      "skill": "BI Publisher",
+      "postings": 1
+    }
+  ],
+  "sample_postings": [
+    {
+      "title": "ERP Specialist Advisor",
+      "company": "NTT DATA, Inc.",
+      "url": "https://jooble.org/jdp/-3912766583499992467"
+    },
+    {
+      "title": "Business Intelligence Senior Specialist",
+      "company": "NTT DATA, Inc.",
+      "url": "https://jooble.org/jdp/-4018434577431163203"
+    },
+    {
+      "title": "Compensation Analyst, People Services",
+      "company": "Inizio",
+      "url": "https://jooble.org/jdp/-2381117813495634715"
+    },
+    {
+      "title": "Business Analyst",
+      "company": "Aranda Tech Solutions",
+      "url": "https://jooble.org/jdp/-1130705704415311798"
+    }
+  ],
+  "run_notes": {
+    "questions_asked": [],
+    "answers_given": [],
+    "search_attempts": 3,
+    "queries_run": [
+      "'Data Analyst' in 'Bangalore' (<= 30 days)",
+      "'Data Analyst' in 'Bangalore' (<= 60 days)",
+      "'Business Data Analyst' in 'Bangalore' (<= 60 days)",
+      "'Junior Data Analyst' in 'Bangalore' (<= 60 days)",
+      "'Senior Data Analyst' in 'Bangalore' (<= 60 days)",
+      "'Data Specialist' in 'Bangalore' (<= 60 days)",
+      "'Business Intelligence Analyst' in 'Bangalore' (<= 60 days)",
+      "'Data Analyst' in 'Karnataka' (<= 90 days)"
+    ],
+    "postings_fetched": 11,
+    "postings_analysed": 4,
+    "skill_extraction": "4 postings by Gemini, 0 by keyword fallback, in 1 batch(es) of up to 100",
+    "assumptions": [
+      "Location Bangalore refers to Bangalore, India",
+      "Country code set to in based on location Bangalore",
+      "Pay uses the midpoint of each posting's range; hourly pay was annualised at 2,080 hours; Adzuna's estimated (predicted) salaries are excluded."
+    ],
+    "warnings": [
+      "Too few postings, so the search was broadened (attempt 2): added broader job titles and doubled the date window.",
+      "Too few postings, so the search was broadened (attempt 3): widened the location and tripled the date window.",
+      "Only 4 relevant postings were found (target 15+); treat findings as directional.",
+      "No usable salary data in the postings."
+    ]
+  }
+}

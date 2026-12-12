@@ -1,0 +1,214 @@
+{
+  "role": "Software Engineer",
+  "location": "Houston, TX",
+  "summary": "The talent market for Software Engineer in Houston, TX reflects steady hiring demand across 60 distinct employers based on a sample size of 91 postings analysed. The median pay stands at $152,600 per year, with a share of postings disclosing pay of 37.4 percent. Recruitment campaigns should leverage competitive compensation to attract top engineering talent.",
+  "insights": [
+    {
+      "statement": "91 relevant postings from 60 employers; 100% posted in the last 30 days (median age 11.5 days).",
+      "confidence": "High",
+      "evidence_count": 91,
+      "confidence_reason": "91 postings"
+    },
+    {
+      "statement": "Top hiring employers: Bot Auto (9), JPMorgan Chase (6), Hunter Bond (3).",
+      "confidence": "High",
+      "evidence_count": 91,
+      "confidence_reason": "91 postings"
+    },
+    {
+      "statement": "37.4% of postings disclose usable pay (34 of 91).",
+      "confidence": "High",
+      "evidence_count": 91,
+      "confidence_reason": "91 postings"
+    },
+    {
+      "statement": "Median pay USD 152,600/year; middle 50% 123,256-194,019.",
+      "confidence": "High",
+      "evidence_count": 34,
+      "confidence_reason": "34 postings"
+    },
+    {
+      "statement": "Most requested skills (postings mentioning each): C++ (11), Python (7), C (5), Java (4), React (3).",
+      "confidence": "High",
+      "evidence_count": 91,
+      "confidence_reason": "91 postings"
+    }
+  ],
+  "recommendations": {
+    "job_title": "Software Engineer",
+    "salary_band": {
+      "low": 123256.0,
+      "median": 152600.0,
+      "high": 194019.0,
+      "currency": "USD",
+      "period": "year"
+    },
+    "top_skills": [
+      "C++",
+      "Python",
+      "C",
+      "Java",
+      "React",
+      "Docker",
+      "Linux",
+      "Llama.Cpp"
+    ]
+  },
+  "hiring_outlook": {
+    "rating": "Competitive",
+    "reason": "With 60 distinct employers chasing profiles across 91 postings analysed, compensation and ad quality are critical."
+  },
+  "top_employers": [
+    {
+      "name": "Bot Auto",
+      "postings": 9
+    },
+    {
+      "name": "JPMorgan Chase",
+      "postings": 6
+    },
+    {
+      "name": "Hunter Bond",
+      "postings": 3
+    },
+    {
+      "name": "HP",
+      "postings": 3
+    },
+    {
+      "name": "venusaero",
+      "postings": 2
+    }
+  ],
+  "top_skills": [
+    {
+      "skill": "C++",
+      "postings": 11
+    },
+    {
+      "skill": "Python",
+      "postings": 7
+    },
+    {
+      "skill": "C",
+      "postings": 5
+    },
+    {
+      "skill": "Java",
+      "postings": 4
+    },
+    {
+      "skill": "React",
+      "postings": 3
+    },
+    {
+      "skill": "Docker",
+      "postings": 2
+    },
+    {
+      "skill": "Linux",
+      "postings": 2
+    },
+    {
+      "skill": "Llama.Cpp",
+      "postings": 2
+    },
+    {
+      "skill": "Symfony",
+      "postings": 1
+    },
+    {
+      "skill": "PHP",
+      "postings": 1
+    },
+    {
+      "skill": "Go",
+      "postings": 1
+    },
+    {
+      "skill": "MySQL",
+      "postings": 1
+    },
+    {
+      "skill": "CUDA",
+      "postings": 1
+    },
+    {
+      "skill": "Reinforcement Learning",
+      "postings": 1
+    },
+    {
+      "skill": "Git",
+      "postings": 1
+    }
+  ],
+  "sample_postings": [
+    {
+      "title": "Software Engineering and Programming Specialist - ASP.NET/Full-Stack Developer",
+      "company": "Baylor College of Medicine",
+      "url": "https://jooble.org/jdp/1062274779114671948"
+    },
+    {
+      "title": "Software Engineer",
+      "company": "Baker Hughes",
+      "url": "https://jooble.org/jdp/-6063701731625279373"
+    },
+    {
+      "title": "Software Engineer III",
+      "company": "JPMorgan Chase",
+      "url": "https://jooble.org/jdp/-2968885952557641707"
+    },
+    {
+      "title": "Senior Software Engineer - Finite Element Analysis",
+      "company": "Sinopec Tech Houston",
+      "url": "https://jooble.org/jdp/-1637049426484476154"
+    },
+    {
+      "title": "Lead Software Engineer, Java, Equities",
+      "company": "JPMorgan Chase",
+      "url": "https://jooble.org/jdp/9042084111998224009"
+    },
+    {
+      "title": "Lead Software Engineer, Java / AWS / AI",
+      "company": "JPMorgan Chase",
+      "url": "https://jooble.org/jdp/-5985876116724142842"
+    },
+    {
+      "title": "Senior Engineer, Collab Platforms",
+      "company": "Nscale",
+      "url": "https://jooble.org/jdp/-5092675144215817657"
+    },
+    {
+      "title": "Lead Software Engineer, Cloud Infrastructure",
+      "company": "JPMorgan Chase",
+      "url": "https://jooble.org/jdp/-4980499587297091193"
+    }
+  ],
+  "run_notes": {
+    "questions_asked": [
+      "What specific type of engineering role are you looking for (e.g., Software, Civil, Mechanical)?",
+      "Which city or specific area in Texas would you like to search in?"
+    ],
+    "answers_given": [
+      "Software",
+      "Houston"
+    ],
+    "search_attempts": 1,
+    "queries_run": [
+      "'Software Engineer' in 'Houston, TX' (<= 30 days)",
+      "'Software Developer' in 'Houston, TX' (<= 30 days)",
+      "'Full Stack Engineer' in 'Houston, TX' (<= 30 days)"
+    ],
+    "postings_fetched": 93,
+    "postings_analysed": 91,
+    "skill_extraction": "91 postings by Gemini, 0 by keyword fallback, in 1 batch(es) of up to 100",
+    "assumptions": [
+      "Assumed Software Engineer due to common search defaults",
+      "Assumed Texas, United States",
+      "User specified Software engineering after clarification",
+      "User specified Houston after clarification",
+      "Pay uses the midpoint of each posting's range; hourly pay was annualised at 2,080 hours; Adzuna's estimated (predicted) salaries are excluded."
+    ],
+    "warnings": []
+  }
+}
