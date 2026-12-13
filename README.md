@@ -6,11 +6,22 @@ demand, pay, in-demand skills, recommendations and a hiring outlook.
 
 ## How it works
 
-```
-START -> intake -> assess --unclear--> clarify (interrupt) -> assess ...
-                      \--clear--> plan -> fetch --enough--> analyse -> write_brief -> END
-                                            \--too few (max 2x)--> broaden -> fetch
-                                            \--none after retries--> no_data -> END
+```mermaid
+flowchart TD
+    A([Start]) --> B["Get hiring request"]
+    B --> C{"Request clear?"}
+    C -->|"No"| D["Ask questions and pause"]
+    D -->|"User answers - resume"| C
+    C -->|"Yes"| E["Plan job search"]
+    E --> F["Fetch jobs from Jooble"]
+    F --> G{"Enough job postings?"}
+    G -->|"No - retry available"| H["Broaden the search"]
+    H --> F
+    G -->|"Yes or retries used up"| I["Analyze jobs"]
+    G -->|"No results after retries"| J["Show no-results message"]
+    I --> K["Create market brief"]
+    K --> L([End])
+    J --> L
 ```
 
 | Requirement | Where |
