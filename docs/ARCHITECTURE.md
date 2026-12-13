@@ -1,44 +1,49 @@
 # LangGraph Architecture
 
-This is the simple view of how Talent Market Scout works.
+This diagram uses the **actual nodes from `scout/graph.py`**, with plain-English descriptions so the workflow is easy to explain.
 
-## How the agent flows
+## Agent workflow
 
 ```mermaid
 flowchart TD
-    A([Start]) --> B["Get hiring request"]
-    B --> C{"Request clear?"}
-    C -->|"No"| D["Ask questions and pause"]
-    D -->|"User answers - resume"| C
-    C -->|"Yes"| E["Plan job search"]
-    E --> F["Fetch jobs from Jooble"]
-    F --> G{"Enough job postings?"}
-    G -->|"No - retry available"| H["Broaden the search"]
+    S([Start]) --> A["Receive request<br/>intake"]
+    A --> B["Check role and location<br/>assess"]
+    B --> C{"Is the request clear?"}
+    C -->|"No"| D["Ask the user and pause<br/>clarify"]
+    D -->|"User answers"| B
+    C -->|"Yes"| E["Plan the job search<br/>plan_search"]
+    E --> F["Fetch jobs from Jooble<br/>fetch_postings"]
+    F --> G{"Enough relevant jobs?"}
+    G -->|"No - up to 2 retries"| H["Broaden the search<br/>broaden"]
     H --> F
-    G -->|"Yes or retries used up"| I["Analyze jobs"]
-    G -->|"No results after retries"| J["Show no-results message"]
-    I --> K["Create market brief"]
-    K --> L([End])
-    J --> L
+    G -->|"Yes"| I["Analyze jobs and calculate metrics<br/>analyse"]
+    G -->|"No jobs after retries"| J["Explain that no results were found<br/>no_data"]
+    I --> K["Create the final market brief<br/>write_brief"]
+    K --> T([End])
+    J --> T
 ```
 
-## Explain it in simple words
+## What each node does
 
-1. **Get the request:** The user enters a job role and location.
-2. **Check clarity:** If something is vague, the agent asks questions and pauses. It resumes after the user answers.
-3. **Search for jobs:** The agent plans the search and fetches real postings from Jooble.
-4. **Check the results:** If there are too few postings, it broadens the search and retries up to two times.
-5. **Analyze and write:** It calculates market statistics, extracts skills, and creates the final brief in JSON and Markdown.
-
-## Where this happens in the code
-
-| Step | Code |
+| Graph node | In simple words |
 |---|---|
-| Request and graph state | `ScoutState` in [`scout/graph.py`](../scout/graph.py) |
-| Clarity check and pause | `assess`, `clarify`, and `route_clarity` in [`scout/graph.py`](../scout/graph.py) |
-| Search planning and job fetching | `plan_search` and `fetch_postings` in [`scout/graph.py`](../scout/graph.py) |
-| Jooble API tool | `search_jobs` in [`scout/tools.py`](../scout/tools.py) |
-| Retry decision | `route_enough` and `broaden` in [`scout/graph.py`](../scout/graph.py) |
-| Analysis and final brief | `analyse` and `write_brief` in [`scout/graph.py`](../scout/graph.py) |
+| `intake` | Receives the hiring request, cleans the input, and checks that API keys are configured. |
+| `assess` | Checks whether the job role and location are specific enough. |
+| `clarify` | Pauses the agent and asks the user for missing details. |
+| `plan_search` | Decides which job titles and location to search. |
+| `fetch_postings` | Calls the Jooble jobs tool and collects matching postings. |
+| `broaden` | Makes the search wider when too few relevant jobs are found; it can retry up to two times. |
+| `analyse` | Calculates market statistics and extracts skills from the postings. |
+| `write_brief` | Creates the final validated market brief in JSON and Markdown. |
+| `no_data` | Explains that no relevant jobs were found after the retries. |
 
-The graph keeps the workflow and routing decisions explicit. `ScoutState` carries the request, clarification answers, search results, analysis, and final output between nodes.
+## Easy interview explanation
+
+"The graph starts by receiving the role and location. It checks whether the request is clear. If not, it pauses and asks the user questions, then continues after the answers. Next, it plans the search and fetches jobs from Jooble. If there are too few relevant jobs, it broadens the search and retries up to two times. Finally, it analyzes the postings and creates the market brief."
+
+## Where to find the implementation
+
+- [Graph state, nodes, routing and graph assembly](../scout/graph.py)
+- [Jooble jobs tool](../scout/tools.py)
+- [Pydantic output schemas](../scout/schemas.py)
+- [Market calculations](../scout/analysis.py)
