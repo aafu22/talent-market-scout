@@ -1,27 +1,52 @@
-# Talent Market Scout — Technical Design
+# Talent Market Scout — Technical Write-up
 
-**Joveo AI Enablement Intern assessment** · Python · LangGraph · LangChain · Gemini · Jooble
+**Joveo AI Enablement Intern Assessment**  
+Built with Python, LangGraph, LangChain, Google Gemini and the Jooble Jobs API.
 
-## Architecture and state
+## 1. How the agent works
 
-Talent Market Scout is a LangGraph `StateGraph` with nine nodes: `intake`, `assess`, `clarify`, `plan`, `fetch`, `broaden`, `analyse`, `write_brief`, and `no_data`. Its typed `ScoutState` carries the hiring request, resolved role and location, clarification history, search plan, retry count, postings, analysis, warnings, and final brief. Conditional edges keep the two main decisions explicit: whether to clarify, and whether there are enough postings to analyse or the search should broaden.
+Talent Market Scout helps a recruiter understand the job market for a role in a particular location. The recruiter enters a job title and location, and the agent creates a short report using real job postings.
 
-The Jooble jobs API is exposed as a LangChain `@tool` and bound to Gemini with `bind_tools`. Gemini selects job-title queries; the graph controls the location and search window. Python de-duplicates postings and calculates counts, recency, employers, salaries, and skill frequencies. Gemini extracts skills and writes the narrative. Pydantic validates structured outputs and the final `MarketBrief`. The guiding principle is **numbers from code, narrative from the model**.
+I built the workflow with **LangGraph StateGraph**. You can think of it as a flowchart: each box does one job, and the graph decides which box should run next.
 
-## Human-in-the-loop
+The graph has these nodes:
 
-The `assess` node checks whether the role and location are specific enough. For an ambiguous request such as “Engineer, Texas”, `clarify` calls LangGraph `interrupt()` and pauses with targeted questions. `MemorySaver` checkpoints the state; the app or CLI resumes the same thread using `Command(resume=answers)`. The answers are added to the state and the graph reassesses the request. Clarification is bounded to two rounds.
+- **intake** — receives the role and location and checks that the API keys are configured.
+- **assess** — checks whether the request is clear enough to search.
+- **clarify** — asks the user questions and pauses when details are missing.
+- **plan** — prepares job-title variations and the search location.
+- **fetch** — uses the Jooble search tool to collect job postings.
+- **broaden** — widens the search when too few relevant postings are found. It can retry up to two times.
+- **analyse** — calculates market statistics and extracts skills.
+- **write_brief** — creates the final report.
+- **no_data** — explains when no relevant postings are found after the retries.
 
-## Failure modes and limitations
+The information passed between these steps is stored in a typed object called `ScoutState`. It keeps the original request, answers to questions, search details, job postings, results and final report.
 
-- The brief measures job-posting demand, not candidate supply; the hiring outlook is therefore a demand-side judgement.
-- Jooble descriptions can be short, and title matching can include adjacent roles or miss unusual titles.
-- Salary data is incomplete and parsed heuristically. Ambiguous amounts are dropped, hourly pay is annualised, monthly amounts can be misclassified, and no FX conversion is performed.
-- Gemini or API calls can time out or be rate-limited. The code retries structured LLM calls, uses a fallback model, and falls back to keyword skill extraction when needed.
-- `MemorySaver` is in-memory, so paused runs do not survive a server restart.
+For job searches, I created a LangChain `@tool` called `search_jobs` and made it available to Gemini using tool binding. Gemini chooses the job-title searches, while the application controls the location and search limits.
 
-## Sample runs and next steps
+**An important design choice:** Python calculates figures such as job counts, salary statistics, employers and skill frequencies. Gemini helps interpret the job descriptions, extract skills and write the summary. Pydantic models check that the structured results follow the expected format.
 
-The committed clear sample, “Data Analyst, Bangalore”, proceeds without clarification and analyses **4 postings** from 3 employers; none has usable salary data, so the brief gives no salary band and marks the evidence Low confidence. The ambiguous sample, “Engineer, Texas”, asks two questions, receives “Software” and “Houston”, and resumes as “Software Engineer, Houston, TX”. It analyses **91 postings** from 60 employers; 34 disclose pay, with a median of **USD 152,600/year** and a middle-50% range of **USD 123,256–194,019**. These are snapshots from the saved runs, not guarantees about the current market. The Bangalore sample includes adjacent analyst titles and should be interpreted cautiously.
+## 2. How the agent asks questions and resumes
 
-With more time, I would add recruiter approval of the search plan, semantic relevance scoring, stronger salary normalisation, fuller job descriptions, parallel analysis with LangGraph `Send`, persistent checkpointing, and better run monitoring.
+A request like “Data Analyst, Bangalore” is specific enough, so the agent can start searching directly.
+
+A request like “Engineer, Texas” is unclear: the recruiter may mean software, civil or mechanical engineering, and may have a particular city in mind. The `assess` node sends this request to `clarify`.
+
+The `clarify` node uses LangGraph's `interrupt()` to pause and show questions to the user. The state is saved with a `MemorySaver` checkpointer. When the user answers, the app resumes the same conversation using `Command(resume=answers)` and the same thread ID. The agent then checks the updated request and continues.
+
+## 3. Limitations and possible errors
+
+- The report shows job-posting demand, not how many suitable candidates are available. The hiring outlook is therefore an estimate based on demand signals.
+- Some Jooble descriptions are short or incomplete. The title-matching step can also include related roles or miss unusual job titles.
+- Not every posting includes salary. Salary text can be unclear, and the application may misread some monthly amounts. It does not convert currencies.
+- Gemini and the jobs API can fail or return incomplete data. The application retries structured AI calls, can use a fallback model, and uses keyword matching if AI skill extraction fails.
+- The checkpointer stores paused sessions in memory. A server restart can therefore lose a session that was waiting for an answer.
+
+## 4. Sample results and what I would improve
+
+The clear sample, **Data Analyst in Bangalore**, went straight to search and analysed **4 postings from 3 employers**. None had usable salary information, so the report does not recommend a salary band. Some results are related analyst roles, so this sample should be treated cautiously.
+
+The ambiguous sample, **Engineer in Texas**, asked two questions. The user answered **Software** and **Houston**, and the agent continued with **Software Engineer in Houston, TX**. It analysed **91 postings from 60 employers**. Of these, 34 included usable pay; the median was **USD 152,600 per year**, and the middle 50% ranged from **USD 123,256 to USD 194,019**. These figures describe the saved sample run, not a live or guaranteed market estimate.
+
+With more time, I would improve job-title matching, make salary parsing more reliable, let recruiters review the search plan before fetching jobs, and save paused sessions in persistent storage.
