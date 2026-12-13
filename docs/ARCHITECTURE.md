@@ -8,30 +8,29 @@ This diagram reflects the graph assembled in `scout/graph.py`. GitHub renders th
 flowchart TD
     START([START]) --> intake["intake<br/>Normalize request<br/>Check API credentials"]
 
-    intake -->|Missing credentials| END([END])
-    intake -->|Ready| assess["assess<br/>Deterministic ambiguity checks<br/>+ Gemini structured assessment"]
+    intake -->|"Missing credentials"| done([END])
+    intake -->|"Ready"| assess["assess<br/>Deterministic ambiguity checks<br/>+ Gemini structured assessment"]
 
     assess --> clarity{"Request clear?"}
-    clarity -->|No, clarification rounds remain| clarify["clarify<br/>interrupt() pauses for 1–3 answers"]
-    clarify --> resume["Resume same thread<br/>Command(resume=answers)"]
-    resume --> assess
-    clarity -->|Yes, or pause limit reached| plan["plan_search<br/>Create structured SearchPlan"]
+    clarity -->|"No - clarification rounds remain"| clarify["clarify<br/>interrupt() pauses for 1-3 answers"]
+    clarify -->|"Resumed with Command resume answers"| assess
+    clarity -->|"Yes or pause limit reached"| plan["plan_search<br/>Create structured SearchPlan"]
 
-    plan --> fetch["fetch_postings<br/>Gemini tool-calls search_jobs (@tool)<br/>Jooble results, deduplication, relevance filter"]
+    plan --> fetch["fetch_postings<br/>Gemini tool-calls search_jobs<br/>Jooble results, deduplication, relevance filter"]
 
-    fetch --> fetch_check{"Fetch result / posting count"}
-    fetch_check -->|Fatal API error| END
-    fetch_check -->|Continue| enough{"Enough relevant postings?"}
+    fetch --> fetch_check{"Fetch result"}
+    fetch_check -->|"Fatal API error"| done
+    fetch_check -->|"Continue"| enough{"Enough relevant postings?"}
 
-    enough -->|Yes| analyse["analyse<br/>Compute metrics in Python<br/>Extract skills in batches with fallback"]
+    enough -->|"Yes"| analyse["analyse<br/>Compute metrics in Python<br/>Extract skills in batches with fallback"]
     enough -->|"No - retries remain, up to 2"| broaden["broaden<br/>Expand titles and date window<br/>Then widen location on retry 2"]
     broaden --> fetch
-    enough -->|Retries exhausted, some postings| analyse
-    enough -->|No postings after retries| no_data["no_data<br/>Return clear no-results message"]
+    enough -->|"Retries exhausted and postings exist"| analyse
+    enough -->|"No postings after retries"| no_data["no_data<br/>Return clear no-results message"]
 
-    analyse --> write["write_brief<br/>Validate Pydantic MarketBrief<br/>Render JSON + Markdown"]
-    write --> END
-    no_data --> END
+    analyse --> write["write_brief<br/>Validate Pydantic MarketBrief<br/>Render JSON and Markdown"]
+    write --> done
+    no_data --> done
 ```
 
 ## Typed graph state
