@@ -84,6 +84,7 @@ Try the deployed Streamlit application: https://talent-market-scoutt.streamlit.a
 
 ## Assessment documents
 
+- [LangGraph architecture diagram](docs/ARCHITECTURE.md) — visual node-and-arrow flow, state overview and routing decisions.
 - [One-page technical design write-up](docs/WRITEUP.md) — architecture, graph state, human-in-the-loop flow, limitations and next steps.
 - [2–3 minute demo walkthrough script](docs/DEMO.md) — suggested screen-share sequence for the technical interview.
 
