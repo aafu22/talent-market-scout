@@ -1,56 +1,44 @@
 # LangGraph Architecture
 
-This diagram reflects the graph assembled in `scout/graph.py`. GitHub renders the Mermaid diagram below directly.
+This is the simple view of how Talent Market Scout works.
 
-## Node and routing diagram
+## How the agent flows
 
 ```mermaid
 flowchart TD
-    START([START]) --> intake["intake<br/>Normalize request<br/>Check API credentials"]
-
-    intake -->|"Missing credentials"| done([END])
-    intake -->|"Ready"| assess["assess<br/>Deterministic ambiguity checks<br/>+ Gemini structured assessment"]
-
-    assess --> clarity{"Request clear?"}
-    clarity -->|"No - clarification rounds remain"| clarify["clarify<br/>interrupt() pauses for 1-3 answers"]
-    clarify -->|"Resumed with Command resume answers"| assess
-    clarity -->|"Yes or pause limit reached"| plan["plan_search<br/>Create structured SearchPlan"]
-
-    plan --> fetch["fetch_postings<br/>Gemini tool-calls search_jobs<br/>Jooble results, deduplication, relevance filter"]
-
-    fetch --> fetch_check{"Fetch result"}
-    fetch_check -->|"Fatal API error"| done
-    fetch_check -->|"Continue"| enough{"Enough relevant postings?"}
-
-    enough -->|"Yes"| analyse["analyse<br/>Compute metrics in Python<br/>Extract skills in batches with fallback"]
-    enough -->|"No - retries remain, up to 2"| broaden["broaden<br/>Expand titles and date window<br/>Then widen location on retry 2"]
-    broaden --> fetch
-    enough -->|"Retries exhausted and postings exist"| analyse
-    enough -->|"No postings after retries"| no_data["no_data<br/>Return clear no-results message"]
-
-    analyse --> write["write_brief<br/>Validate Pydantic MarketBrief<br/>Render JSON and Markdown"]
-    write --> done
-    no_data --> done
+    A([Start]) --> B["Get hiring request"]
+    B --> C{"Request clear?"}
+    C -->|"No"| D["Ask questions and pause"]
+    D -->|"User answers - resume"| C
+    C -->|"Yes"| E["Plan job search"]
+    E --> F["Fetch jobs from Jooble"]
+    F --> G{"Enough job postings?"}
+    G -->|"No - retry available"| H["Broaden the search"]
+    H --> F
+    G -->|"Yes or retries used up"| I["Analyze jobs"]
+    G -->|"No results after retries"| J["Show no-results message"]
+    I --> K["Create market brief"]
+    K --> L([End])
+    J --> L
 ```
 
-## Typed graph state
+## Explain it in simple words
 
-`ScoutState` is a `TypedDict` declared in `scout/graph.py`. It carries the request and its interpretation, clarification history, search plan and retry counter, fetched postings, computed market statistics, extracted skills, warnings and errors, and the final brief in JSON/Markdown form.
+1. **Get the request:** The user enters a job role and location.
+2. **Check clarity:** If something is vague, the agent asks questions and pauses. It resumes after the user answers.
+3. **Search for jobs:** The agent plans the search and fetches real postings from Jooble.
+4. **Check the results:** If there are too few postings, it broadens the search and retries up to two times.
+5. **Analyze and write:** It calculates market statistics, extracts skills, and creates the final brief in JSON and Markdown.
 
-Some list fields use LangGraph reducers (for example, `qa_log`, `assumptions`, `warnings`, `queries_run`, and `fetch_errors`) so updates from graph nodes are appended to the existing state.
+## Where this happens in the code
 
-## Key design decisions
+| Step | Code |
+|---|---|
+| Request and graph state | `ScoutState` in [`scout/graph.py`](../scout/graph.py) |
+| Clarity check and pause | `assess`, `clarify`, and `route_clarity` in [`scout/graph.py`](../scout/graph.py) |
+| Search planning and job fetching | `plan_search` and `fetch_postings` in [`scout/graph.py`](../scout/graph.py) |
+| Jooble API tool | `search_jobs` in [`scout/tools.py`](../scout/tools.py) |
+| Retry decision | `route_enough` and `broaden` in [`scout/graph.py`](../scout/graph.py) |
+| Analysis and final brief | `analyse` and `write_brief` in [`scout/graph.py`](../scout/graph.py) |
 
-- **Clarify before searching:** `assess` routes unclear requests to `clarify`. The `clarify` node calls `interrupt()`; the UI/CLI resumes with `Command(resume=...)` using the same thread ID and the `MemorySaver` checkpointer.
-- **Keep routing explicit and bounded:** `route_clarity` chooses whether to clarify or plan. `route_enough` checks fatal errors, the minimum posting threshold, and the maximum of two broadening retries.
-- **Use a real jobs tool:** `search_jobs` in `scout/tools.py` is a LangChain `@tool` for Jooble. The model chooses title queries; the graph enforces the planned location, country, and date window.
-- **Separate calculations from language generation:** demand, recency, employer counts, salary statistics, and skill frequency aggregation are computed in Python. Gemini extracts skills and drafts narrative text; Pydantic schemas validate structured outputs.
-- **Fail visibly:** the graph ends with a clear error when credentials or the jobs API fail fatally, and produces a no-results message if broadening still finds no postings.
-
-## Code map
-
-- [`ScoutState`, nodes, routing functions, and graph assembly](../scout/graph.py)
-- [Jooble `search_jobs` tool](../scout/tools.py)
-- [Pydantic output schemas](../scout/schemas.py)
-- [Deterministic market calculations](../scout/analysis.py)
-- [Streamlit pause/resume handling](../app.py)
+The graph keeps the workflow and routing decisions explicit. `ScoutState` carries the request, clarification answers, search results, analysis, and final output between nodes.
