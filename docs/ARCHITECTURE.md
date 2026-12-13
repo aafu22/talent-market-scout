@@ -24,7 +24,7 @@ flowchart TD
     fetch_check -->|Continue| enough{"Enough relevant postings?"}
 
     enough -->|Yes| analyse["analyse<br/>Compute metrics in Python<br/>Extract skills in batches with fallback"]
-    enough -->|No, retries remain (max 2)| broaden["broaden<br/>Expand titles / date window<br/>Then location on second retry"]
+    enough -->|"No - retries remain, up to 2"| broaden["broaden<br/>Expand titles and date window<br/>Then widen location on retry 2"]
     broaden --> fetch
     enough -->|Retries exhausted, some postings| analyse
     enough -->|No postings after retries| no_data["no_data<br/>Return clear no-results message"]
