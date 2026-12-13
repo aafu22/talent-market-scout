@@ -17,7 +17,8 @@ flowchart TD
     G -->|"No - up to 2 retries"| H["Broaden the search<br/>broaden"]
     H --> F
     G -->|"Yes"| I["Analyze jobs and calculate metrics<br/>analyse"]
-    G -->|"No jobs after retries"| J["Explain that no results were found<br/>no_data"]
+    G -->|"Some jobs after final retry"| I
+    G -->|"Zero jobs after final retry"| J["Explain that no results were found<br/>no_data"]
     I --> K["Create the final market brief<br/>write_brief"]
     K --> T([End])
     J --> T
