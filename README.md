@@ -8,20 +8,21 @@ demand, pay, in-demand skills, recommendations and a hiring outlook.
 
 ```mermaid
 flowchart TD
-    A([Start]) --> B["Get hiring request"]
-    B --> C{"Request clear?"}
-    C -->|"No"| D["Ask questions and pause"]
-    D -->|"User answers - resume"| C
-    C -->|"Yes"| E["Plan job search"]
-    E --> F["Fetch jobs from Jooble"]
-    F --> G{"Enough job postings?"}
-    G -->|"No - retry available"| H["Broaden the search"]
+    S([Start]) --> A["Receive request<br/>intake"]
+    A --> B["Check role and location<br/>assess"]
+    B --> C{"Is the request clear?"}
+    C -->|"No"| D["Ask the user and pause<br/>clarify"]
+    D -->|"User answers"| B
+    C -->|"Yes"| E["Plan the job search<br/>plan_search"]
+    E --> F["Fetch jobs from Jooble<br/>fetch_postings"]
+    F --> G{"Enough relevant jobs?"}
+    G -->|"No - up to 2 retries"| H["Broaden the search<br/>broaden"]
     H --> F
-    G -->|"Yes or retries used up"| I["Analyze jobs"]
-    G -->|"No results after retries"| J["Show no-results message"]
-    I --> K["Create market brief"]
-    K --> L([End])
-    J --> L
+    G -->|"Yes"| I["Analyze jobs and calculate metrics<br/>analyse"]
+    G -->|"No jobs after retries"| J["Explain that no results were found<br/>no_data"]
+    I --> K["Create the final market brief<br/>write_brief"]
+    K --> T([End])
+    J --> T
 ```
 
 | Requirement | Where |
